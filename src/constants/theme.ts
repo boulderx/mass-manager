@@ -63,3 +63,15 @@ export const Spacing = {
 
 export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
 export const MaxContentWidth = 800;
+
+export const BavColors = {
+  blue: '#2563AE',
+  blueDark: '#0F3D7A',
+  paper: '#fdfcf8',
+  ink: '#1d1d1d',
+  inkSoft: '#5a5a5a',
+  beerTile: '#fffbe6',
+  green: '#1e7a3a',
+  orange: '#b35a00',
+  border: '#1d1d1d',
+} as const;
