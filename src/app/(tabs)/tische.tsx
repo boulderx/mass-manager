@@ -19,7 +19,6 @@ export default function TischeScreen() {
   const busyTableIds = Object.keys(orders)
     .filter((id) => (orders[id]?.length ?? 0) > 0)
     .sort((a, b) => {
-      // Sort by table label order from config
       const ai = tables.findIndex((t) => t.id === a);
       const bi = tables.findIndex((t) => t.id === b);
       return ai - bi;
@@ -66,12 +65,19 @@ export default function TischeScreen() {
                 <View style={styles.tableNumBox}>
                   <Text style={styles.tableNum}>{label}</Text>
                 </View>
-                <View style={styles.cardMid}>
+                <View style={styles.cardLeft}>
                   <Text style={styles.cardTitle}>Tisch {label}</Text>
                   <Text style={styles.cardSub}>{itemCount} Artikel</Text>
                 </View>
-                <Text style={styles.cardTotal}>{fmt(total)}</Text>
-                <Text style={styles.arrow}>→</Text>
+                <View style={styles.cardItemsList}>
+                  {items.map((i) => (
+                    <Text key={i.name} style={styles.cardItems}>{i.qty}x {i.name}</Text>
+                  ))}
+                </View>
+                <View style={styles.cardRight}>
+                  <Text style={styles.cardTotal}>{fmt(total)}</Text>
+                  <Text style={styles.arrow}>→</Text>
+                </View>
               </TouchableOpacity>
             );
           })}
@@ -128,13 +134,15 @@ const styles = StyleSheet.create({
   scrollContent: { padding: 12, gap: 10 },
   card: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: 12,
     backgroundColor: '#fff',
     borderWidth: 1.5,
     borderColor: BavColors.ink,
     borderRadius: 10,
-    padding: 12,
+    paddingVertical: 12,
+    paddingLeft: 12,
+    paddingRight: 18,
   },
   tableNumBox: {
     minWidth: 44,
@@ -148,9 +156,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
   },
   tableNum: { fontSize: 18, fontWeight: '700', color: '#fff' },
-  cardMid: { flex: 1 },
+  cardLeft: { minWidth: 80 },
   cardTitle: { fontSize: 17, fontWeight: '700', color: BavColors.ink },
   cardSub: { fontSize: 13, color: BavColors.inkSoft, marginTop: 1 },
+  cardItemsList: { flex: 1, gap: 1 },
+  cardItems: { fontSize: 13, color: BavColors.inkSoft },
+  cardRight: { alignItems: 'flex-end', gap: 4 },
   cardTotal: { fontSize: 18, fontWeight: '700', color: BavColors.ink },
   arrow: { fontSize: 18, color: BavColors.inkSoft },
 });

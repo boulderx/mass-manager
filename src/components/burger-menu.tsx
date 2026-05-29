@@ -15,6 +15,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Bestellen', route: '/', icon: '🍺' },
   { label: 'Tische', route: '/tische', icon: '🪑' },
   { label: 'Bonieren', route: '/kasse', icon: '🧾' },
+  { label: 'Einnahmen', route: '/einnahmen', icon: '💰' },
   { label: 'Konfiguration', route: '/konfiguration', icon: '⚙️' },
 ];
 

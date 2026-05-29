@@ -119,3 +119,101 @@ describe('hydration', () => {
     expect(hook.result.current.history).toHaveLength(0);
   });
 });
+
+// ─── totalTips ───────────────────────────────────────────────────────────────
+
+describe('totalTips', () => {
+  test('starts at 0 with no entries', async () => {
+    const result = await setup();
+    expect(result.current.totalTips).toBe(0);
+  });
+
+  test('sums tips from all entries', async () => {
+    const result = await setup();
+    act(() => {
+      result.current.addEntry({ ...BASE_ENTRY, tip: 5.4 });
+      result.current.addEntry({ ...BASE_ENTRY, tip: 2.0 });
+    });
+    expect(result.current.totalTips).toBeCloseTo(7.4, 5);
+  });
+
+  test('entries with tip 0 do not affect total', async () => {
+    const result = await setup();
+    act(() => {
+      result.current.addEntry({ ...BASE_ENTRY, tip: 3.0 });
+      result.current.addEntry({ ...BASE_ENTRY, tip: 0 });
+    });
+    expect(result.current.totalTips).toBeCloseTo(3.0, 5);
+  });
+});
+
+// ─── resetTips ───────────────────────────────────────────────────────────────
+
+describe('resetTips', () => {
+  test('resets totalTips to 0', async () => {
+    const result = await setup();
+    act(() => { result.current.addEntry({ ...BASE_ENTRY, tip: 5.4 }); });
+    act(() => { result.current.resetTips(); });
+    expect(result.current.totalTips).toBe(0);
+  });
+
+  test('entries added before reset are excluded from totalTips', async () => {
+    const result = await setup();
+    act(() => { result.current.addEntry({ ...BASE_ENTRY, timestamp: 1000, tip: 5.0 }); });
+    act(() => { result.current.resetTips(); });
+    act(() => { result.current.addEntry({ ...BASE_ENTRY, timestamp: Date.now() + 1000, tip: 2.0 }); });
+    expect(result.current.totalTips).toBeCloseTo(2.0, 5);
+  });
+
+  test('updates tipResetAt to a recent timestamp', async () => {
+    const before = Date.now();
+    const result = await setup();
+    act(() => { result.current.resetTips(); });
+    expect(result.current.tipResetAt).toBeGreaterThanOrEqual(before);
+    expect(result.current.tipResetAt).toBeLessThanOrEqual(Date.now());
+  });
+
+  test('persists tipResetAt to AsyncStorage', async () => {
+    const result = await setup();
+    act(() => { result.current.resetTips(); });
+    expect(AsyncStorage.setItem).toHaveBeenCalledWith(
+      'mass-manager-tip-reset',
+      expect.stringMatching(/^\d+$/)
+    );
+  });
+
+  test('tipResetAt starts at 0', async () => {
+    const result = await setup();
+    expect(result.current.tipResetAt).toBe(0);
+  });
+});
+
+// ─── tipResetAt hydration ─────────────────────────────────────────────────────
+
+describe('tipResetAt hydration', () => {
+  test('loads persisted tipResetAt from AsyncStorage on mount', async () => {
+    (AsyncStorage.getItem as jest.Mock)
+      .mockResolvedValueOnce(null)          // history key
+      .mockResolvedValueOnce('1700000000000'); // tip-reset key
+
+    const hook = renderHook(() => useHistory(), { wrapper });
+    await act(async () => {});
+
+    expect(hook.result.current.tipResetAt).toBe(1700000000000);
+  });
+
+  test('entries older than persisted tipResetAt are excluded from totalTips', async () => {
+    const stored = [
+      { ...BASE_ENTRY, id: 'old', timestamp: 500, tip: 10.0 },
+      { ...BASE_ENTRY, id: 'new', timestamp: 2000, tip: 3.0 },
+    ];
+    (AsyncStorage.getItem as jest.Mock)
+      .mockResolvedValueOnce(JSON.stringify(stored)) // history key
+      .mockResolvedValueOnce('1000');                // tip-reset key: only entries > 1000 count
+
+    const hook = renderHook(() => useHistory(), { wrapper });
+    await act(async () => {});
+
+    expect(hook.result.current.totalTips).toBeCloseTo(3.0, 5);
+  });
+});

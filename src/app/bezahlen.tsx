@@ -12,7 +12,9 @@ const fmt = (n: number) => (n < 0 ? '0,00' : n.toFixed(2).replace('.', ',')) + '
 
 type Field = 'customerPays' | 'received';
 
-const NUMPAD_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', '⌫'] as const;
+const NUMPAD_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0', '⌫'] as const;
+
+const fmtCents = (cents: number) => (cents / 100).toFixed(2).replace('.', ',') + ' €';
 
 export default function BezahlenScreen() {
   const router = useRouter();
@@ -29,16 +31,16 @@ export default function BezahlenScreen() {
 
   const due = parseFloat(dueStr ?? '0');
 
-  const [customerPays, setCustomerPays] = useState('');
-  const [received, setReceived] = useState('');
+  const [customerPays, setCustomerPays] = useState(0);
+  const [received, setReceived] = useState(0);
   const [focused, setFocused] = useState<Field>('customerPays');
 
-  const customerPaysNum = parseFloat(customerPays.replace(',', '.')) || 0;
-  const receivedNum = parseFloat(received.replace(',', '.')) || 0;
+  const customerPaysNum = customerPays / 100;
+  const receivedNum = received / 100;
   const tip = Math.max(0, customerPaysNum - due);
   const change = Math.max(0, receivedNum - customerPaysNum);
 
-  const setFocusedValue = (val: string) => {
+  const setFocusedValue = (val: number) => {
     if (focused === 'customerPays') setCustomerPays(val);
     else setReceived(val);
   };
@@ -48,20 +50,20 @@ export default function BezahlenScreen() {
   const handleNumpad = (key: string) => {
     const current = getFocusedValue();
     if (key === '⌫') {
-      setFocusedValue(current.slice(0, -1));
-    } else if (key === ',') {
-      if (!current.includes(',')) setFocusedValue(current + ',');
+      setFocusedValue(Math.floor(current / 10));
+    } else if (key === '00') {
+      const next = current * 100;
+      if (next > 9999999) return;
+      setFocusedValue(next);
     } else {
-      // Prevent more than 2 decimal places
-      const commaIdx = current.indexOf(',');
-      if (commaIdx !== -1 && current.length - commaIdx > 2) return;
-      setFocusedValue(current + key);
+      const next = current * 10 + parseInt(key, 10);
+      if (next > 9999999) return;
+      setFocusedValue(next);
     }
   };
 
   const setQuickAmount = (amount: number) => {
-    const str = amount.toFixed(2).replace('.', ',');
-    setFocusedValue(str);
+    setFocusedValue(Math.round(amount * 100));
   };
 
   const handleBezahlt = () => {
@@ -123,7 +125,7 @@ export default function BezahlenScreen() {
             </View>
             <View style={[styles.inputBox, focused === 'customerPays' && styles.inputBoxFocused]}>
               <Text style={[styles.inputText, focused === 'customerPays' && styles.inputTextFocused]}>
-                {customerPays ? customerPays + ' €' : '0,00 €'}
+                {fmtCents(customerPays)}
               </Text>
               {focused === 'customerPays' && <View style={styles.cursor} />}
             </View>
@@ -137,7 +139,7 @@ export default function BezahlenScreen() {
             <Text style={styles.amountLabel}>Erhalten</Text>
             <View style={[styles.inputBox, focused === 'received' && styles.inputBoxFocused]}>
               <Text style={[styles.inputText, focused === 'received' && styles.inputTextFocused]}>
-                {received ? received + ' €' : '0,00 €'}
+                {fmtCents(received)}
               </Text>
               {focused === 'received' && <View style={styles.cursor} />}
             </View>
